@@ -1,0 +1,8 @@
+{
+  "MODEL_BACKEND": "stub",
+  "risk_thresholds": {
+    "low_max": 0.33,
+    "moderate_max": 0.66,
+    "label": "Placeholder thresholds — not clinically validated"
+  }
+}

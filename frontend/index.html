@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f1e9">
+  <meta name="description" content="Local clinician-facing cognitive screening prototype.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <title>Non-Invasive Cognitive Screening Using Acoustic and Linguistic Biomarkers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/styles.css">
+  <script defer src="/frontend/app.js"></script>
+</head>
+<body>
+  <div id="shell">
+    <header class="topbar">
+      <a class="wordmark" href="#/screen" aria-label="Screening workspace home">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>FIELDNOTE</strong><small>ACOUSTIC &amp; LINGUISTIC BIOMARKERS</small></span>
+      </a>
+      <div class="topbar-right">
+        <span id="demo-badge" class="demo-badge" hidden>DEMO MODE - PLACEHOLDER OUTPUT, NOT A REAL PREDICTION</span>
+        <button id="theme-quick" class="icon-button" type="button" aria-label="Toggle theme" title="Toggle theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+        </button>
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar" aria-label="Main navigation">
+        <p class="nav-caption">WORKSPACE</p>
+        <nav class="primary-nav">
+          <a href="#/screen" data-route="screen"><span class="nav-index">01</span> New screening</a>
+          <a href="#/sessions" data-route="sessions"><span class="nav-index">02</span> Session history</a>
+        </nav>
+        <p class="nav-caption nav-caption-spaced">REFERENCE</p>
+        <nav class="primary-nav">
+          <a href="#/about" data-route="about"><span class="nav-index">A</span> Method</a>
+          <a href="#/limitations" data-route="limitations"><span class="nav-index">B</span> Limitations</a>
+          <a href="#/roadmap" data-route="roadmap"><span class="nav-index">C</span> Roadmap</a>
+          <a href="#/settings" data-route="settings"><span class="nav-index">S</span> Settings</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <svg class="wave-divider" viewBox="0 0 220 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 15h25l5-8 7 16 8-12 8 4h18l6-6 7 12 7-16 7 10h14l5-4 7 9 7-13 8 8h20l6-6 6 11 8-15 7 10h23"></path></svg>
+          <p>LOCAL PROTOTYPE<br><span>No patient data leaves this device.</span></p>
+        </div>
+      </aside>
+      <main id="app" class="main-content" tabindex="-1" aria-live="polite"></main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
