@@ -1,4 +1,3 @@
-import json
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -45,6 +44,7 @@ def initialize_db() -> None:
                 language TEXT NOT NULL,
                 clinician TEXT NOT NULL,
                 notes TEXT NOT NULL DEFAULT '',
+                description TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 synthetic INTEGER NOT NULL DEFAULT 0,
                 audio_path TEXT,
@@ -66,6 +66,11 @@ def initialize_db() -> None:
             );
             """
         )
+        session_columns = {row["name"] for row in connection.execute("PRAGMA table_info(sessions)")}
+        if "description" not in session_columns:
+            connection.execute(
+                "ALTER TABLE sessions ADD COLUMN description TEXT NOT NULL DEFAULT ''"
+            )
         audit_columns = {row["name"] for row in connection.execute("PRAGMA table_info(audit_log)")}
         if "action" not in audit_columns:
             connection.execute("ALTER TABLE audit_log ADD COLUMN action TEXT NOT NULL DEFAULT 'accept'")
@@ -73,7 +78,6 @@ def initialize_db() -> None:
 
 def row_to_session(row: sqlite3.Row) -> dict[str, Any]:
     result = dict(row)
-    for field in ("features", "result", "clinician_decision"):
-        result[field] = json.loads(result[field]) if result[field] else None
-    result["synthetic"] = bool(result["synthetic"])
+    for field in ("features", "result", "clinician_decision", "audio_path", "synthetic"):
+        result.pop(field, None)
     return result

@@ -1,0 +1,46 @@
+{
+  "fingerprint": "479fe6f63ccea05c46501edfd8dc8c6196e84b2d06a65af69ba2c7949ff80bdb",
+  "evaluation": {
+    "dataset": "Tencent ASR",
+    "train_rows": 108,
+    "test_rows": 48,
+    "features_used": 91,
+    "age_sex_features_enabled": false,
+    "classification": {
+      "positive_label": 1,
+      "train_cross_validation": {
+        "folds": 5,
+        "method": "Nested stratified cross-validation; tuning uses training folds only",
+        "accuracy": 0.75,
+        "f1": 0.7428571428571429,
+        "auc": 0.8436213991769547
+      },
+      "test_evaluation": {
+        "method": "Held-out test CSV; classification only",
+        "accuracy": 0.7708333333333334,
+        "f1": 0.7659574468085106,
+        "auc": 0.8628472222222222
+      }
+    },
+    "mmse": {
+      "train_rows_with_ground_truth": 107,
+      "cross_validation": {
+        "folds": 5,
+        "method": "Nested cross-validation on labeled training rows only",
+        "rmse": 5.974586783225598
+      }
+    },
+    "model_selection": {
+      "classification_best_parameters": {
+        "classifier__C": 0.1,
+        "rfe__n_features_to_select": 0.5
+      },
+      "mmse_best_parameters": {
+        "regressor__min_samples_leaf": 4,
+        "rfe__n_features_to_select": 0.35
+      },
+      "vif_threshold": 10.0,
+      "rfe": "Recursive feature elimination fitted inside each training fold"
+    }
+  }
+}

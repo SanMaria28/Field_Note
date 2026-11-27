@@ -1,3 +1,7 @@
+import sqlite3
+
+from backend.db import connect
+from backend.dataset_models import get_dataset_runtime
 from fastapi.testclient import TestClient
 
 from backend.api import app
@@ -14,67 +18,139 @@ def intake_payload(patient_id: str = "CASE-TEST") -> dict:
     }
 
 
-def test_health_and_session_lifecycle(tmp_path, monkeypatch) -> None:
+def test_health_and_description_session_lifecycle(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("COG_SCREEN_DB", str(tmp_path / "test.sqlite3"))
-    monkeypatch.setenv("COG_SCREEN_AUDIO", str(tmp_path / "audio"))
     with TestClient(app) as client:
-        assert client.get("/api/health").json()["status"] == "ok"
+        assert client.get("/api/health").json() == {"status": "ok"}
 
         created = client.post("/api/sessions", json=intake_payload())
         assert created.status_code == 201
         session_id = created.json()["id"]
-        assert client.post(f"/api/sessions/{session_id}/analyze").status_code == 409
+        assert created.json()["description"] == ""
 
-        uploaded = client.put(
-            f"/api/sessions/{session_id}/audio",
-            content=b"test audio bytes",
-            headers={"content-type": "audio/webm"},
+        blank = client.put(
+            f"/api/sessions/{session_id}/description",
+            json={"description": "   "},
         )
-        assert uploaded.status_code == 200
-        analyzed = client.post(f"/api/sessions/{session_id}/analyze")
-        assert analyzed.status_code == 200
-        result = analyzed.json()["result"]
-        assert abs(result["base_value"] + sum(result["contributions"].values()) - result["risk_probability"]) < 1e-10
-        assert 0 <= result["risk_probability"] <= 1
-        assert 0 <= result["mmse"] <= 30
+        assert blank.status_code == 422
 
-        report = client.get(f"/api/sessions/{session_id}/report")
-        assert report.status_code == 200
-        assert report.json()["demo_mode"] is True
+        saved = client.put(
+            f"/api/sessions/{session_id}/description",
+            json={"description": "A participant's picture description."},
+        )
+        assert saved.status_code == 200
+        assert saved.json()["description"] == "A participant's picture description."
+        assert "result" not in saved.json()
+        assert "features" not in saved.json()
+        assert "predicted_label" not in saved.json()
 
-        missing_note = client.post(
-            f"/api/sessions/{session_id}/review",
-            json={"action": "override", "judgment": "Low", "note": ""},
-        )
-        assert missing_note.status_code == 422
-        review = client.post(
-            f"/api/sessions/{session_id}/review",
-            json={"action": "override", "judgment": "Low", "note": "Clinician review for test."},
-        )
-        assert review.status_code == 200
-        assert review.json()["audit"][0]["new_decision"] == "Low"
-        assert review.json()["audit"][0]["action"] == "override"
-        assert review.json()["audit"][0]["previous_decision"] == "Moderate"
+        sessions = client.get("/api/sessions?q=picture").json()
+        assert len(sessions) == 1
+        assert sessions[0]["id"] == session_id
+        assert sessions[0]["description"] == "A participant's picture description."
+
+        assert client.post(f"/api/sessions/{session_id}/analyze").status_code == 404
+        assert client.put(f"/api/sessions/{session_id}/audio", content=b"audio").status_code == 404
+        assert client.post("/api/samples", json={"case": "standalone"}).status_code == 404
+        assert client.get("/api/compare?first=a&second=b").status_code == 404
+        assert client.get(f"/api/sessions/{session_id}/report").status_code == 404
+        assert client.post(f"/api/sessions/{session_id}/review", json={"action": "accept"}).status_code == 404
 
         assert client.delete(f"/api/sessions/{session_id}").status_code == 200
         assert client.get(f"/api/sessions/{session_id}").status_code == 404
 
 
-def test_samples_compare_and_clear_confirmation(tmp_path, monkeypatch) -> None:
+def test_legacy_synthetic_sessions_are_not_exposed(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("COG_SCREEN_DB", str(tmp_path / "test.sqlite3"))
-    monkeypatch.setenv("COG_SCREEN_AUDIO", str(tmp_path / "audio"))
     with TestClient(app) as client:
-        baseline = client.post("/api/samples", json={"case": "baseline"}).json()
-        followup = client.post("/api/samples", json={"case": "followup"}).json()
-        assert baseline["synthetic"] and followup["synthetic"]
-        assert baseline["patient_id"] == followup["patient_id"]
-        assert client.get(
-            f"/api/compare?first={baseline['id']}&second={followup['id']}"
-        ).status_code == 200
+        with connect() as connection:
+            connection.execute(
+                """INSERT INTO sessions
+                (id, patient_id, age, sex, language, clinician, notes, created_at, synthetic, result)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)""",
+                (
+                    "legacy-synthetic",
+                    "SYNTH-OLD",
+                    68,
+                    "Prefer not to say",
+                    "English",
+                    "Demo clinician",
+                    "Legacy synthetic row",
+                    "2025-01-01T00:00:00+00:00",
+                    '{"legacy":"obsolete"}',
+                ),
+            )
 
-        other = client.post("/api/samples", json={"case": "standalone"}).json()
-        assert client.get(f"/api/compare?first={baseline['id']}&second={other['id']}").status_code == 400
-        assert client.request("DELETE", "/api/data", json={"confirmation": "wrong"}).status_code == 400
-        cleared = client.request("DELETE", "/api/data", json={"confirmation": "CLEAR ALL LOCAL DATA"})
-        assert cleared.status_code == 200
-        assert cleared.json()["sessions_deleted"] == 3
+        assert client.get("/api/sessions").json() == []
+        assert client.get("/api/sessions/legacy-synthetic").status_code == 404
+
+
+def test_existing_session_database_migrates_without_exposing_legacy_outputs(tmp_path, monkeypatch) -> None:
+    db_path = tmp_path / "existing.sqlite3"
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(
+            """CREATE TABLE sessions (
+                id TEXT PRIMARY KEY,
+                patient_id TEXT NOT NULL,
+                age INTEGER NOT NULL,
+                sex TEXT NOT NULL,
+                language TEXT NOT NULL,
+                clinician TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                synthetic INTEGER NOT NULL DEFAULT 0,
+                audio_path TEXT,
+                features TEXT,
+                result TEXT,
+                clinician_decision TEXT
+            )"""
+        )
+        connection.execute(
+            """INSERT INTO sessions
+            (id, patient_id, age, sex, language, clinician, notes, created_at, result)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                "existing-session",
+                "CASE-OLD",
+                70,
+                "Prefer not to say",
+                "English",
+                "Existing clinician",
+                "",
+                "2025-01-01T00:00:00+00:00",
+                '{"legacy":"obsolete"}',
+            ),
+        )
+    connection.close()
+    monkeypatch.setenv("COG_SCREEN_DB", str(db_path))
+
+    with TestClient(app) as client:
+        existing = client.get("/api/sessions/existing-session")
+        assert existing.status_code == 200
+        assert existing.json()["description"] == ""
+        assert "result" not in existing.json()
+        assert "features" not in existing.json()
+        assert client.get("/api/sessions").json()[0]["patient_id"] == "CASE-OLD"
+
+
+def test_dataset_endpoints_use_saved_models_and_test_rows(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("COG_SCREEN_DB", str(tmp_path / "test.sqlite3"))
+    runtime = get_dataset_runtime()
+    expected_subjects = runtime.test_subjects()
+    assert len(expected_subjects) == 48
+
+    with TestClient(app) as client:
+        subjects = client.get("/api/dataset/subjects")
+        assert subjects.status_code == 200
+        assert len(subjects.json()) == 48
+        assert all(subject["mmse_ground_truth_available"] is False for subject in subjects.json())
+
+        selected = expected_subjects[0]
+        preview = client.get(f"/api/dataset/subjects/{selected['dataset_id']}")
+        assert preview.status_code == 200
+        assert preview.json()["predicted_mmse"] == selected["predicted_mmse"]
+        assert preview.json()["mmse_ground_truth_available"] is False
+
+        metrics = client.get("/api/dataset/metrics").json()
+        assert metrics["classification"]["test_evaluation"]
+        assert "test_evaluation" not in metrics["mmse"]
