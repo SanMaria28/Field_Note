@@ -1,46 +1,322 @@
 {
-  "fingerprint": "479fe6f63ccea05c46501edfd8dc8c6196e84b2d06a65af69ba2c7949ff80bdb",
+  "fingerprint": "902309f1fe0f33995960374074712640500d081a152682490484d1df8c127233",
   "evaluation": {
     "dataset": "Tencent ASR",
+    "architecture": "Dual-Modeling Pipeline (RF & XGBoost Baselines + Multi-Task Residual MLP)",
     "train_rows": 108,
     "test_rows": 48,
-    "features_used": 91,
+    "features_retained_after_missingness": 91,
+    "selected_features_per_fold": 25,
     "age_sex_features_enabled": false,
-    "classification": {
-      "positive_label": 1,
-      "train_cross_validation": {
-        "folds": 5,
-        "method": "Nested stratified cross-validation; tuning uses training folds only",
-        "accuracy": 0.75,
-        "f1": 0.7428571428571429,
-        "auc": 0.8436213991769547
+    "cv": {
+      "folds": 5,
+      "method": "Speaker-independent StratifiedGroupKFold; in-fold ClinicalPreprocessor (median impute, |r|>0.85 filter, StandardScaler, RFE)"
+    },
+    "oof_validation": {
+      "random_forest": {
+        "accuracy": 0.8148148148148148,
+        "sensitivity": 0.8333333333333334,
+        "specificity": 0.7962962962962963,
+        "f1": 0.8181818181818182,
+        "auc": 0.8799725651577504,
+        "confusion_matrix": [
+          [
+            43,
+            11
+          ],
+          [
+            9,
+            45
+          ]
+        ]
       },
-      "test_evaluation": {
-        "method": "Held-out test CSV; classification only",
+      "xgboost": {
+        "accuracy": 0.7777777777777778,
+        "sensitivity": 0.7777777777777778,
+        "specificity": 0.7777777777777778,
+        "f1": 0.7777777777777778,
+        "auc": 0.8837448559670783,
+        "confusion_matrix": [
+          [
+            42,
+            12
+          ],
+          [
+            12,
+            42
+          ]
+        ]
+      },
+      "residual_mlp": {
+        "accuracy": 0.8148148148148148,
+        "sensitivity": 0.7777777777777778,
+        "specificity": 0.8518518518518519,
+        "f1": 0.8076923076923077,
+        "auc": 0.8871742112482852,
+        "confusion_matrix": [
+          [
+            46,
+            8
+          ],
+          [
+            12,
+            42
+          ]
+        ]
+      }
+    },
+    "test_evaluation": {
+      "random_forest": {
         "accuracy": 0.7708333333333334,
+        "sensitivity": 0.75,
+        "specificity": 0.7916666666666666,
         "f1": 0.7659574468085106,
-        "auc": 0.8628472222222222
+        "auc": 0.8680555555555555,
+        "confusion_matrix": [
+          [
+            19,
+            5
+          ],
+          [
+            6,
+            18
+          ]
+        ]
+      },
+      "xgboost": {
+        "accuracy": 0.7916666666666666,
+        "sensitivity": 0.75,
+        "specificity": 0.8333333333333334,
+        "f1": 0.782608695652174,
+        "auc": 0.8506944444444444,
+        "confusion_matrix": [
+          [
+            20,
+            4
+          ],
+          [
+            6,
+            18
+          ]
+        ]
+      },
+      "residual_mlp": {
+        "accuracy": 0.8333333333333334,
+        "sensitivity": 0.7916666666666666,
+        "specificity": 0.875,
+        "f1": 0.8260869565217391,
+        "auc": 0.9114583333333334,
+        "confusion_matrix": [
+          [
+            21,
+            3
+          ],
+          [
+            5,
+            19
+          ]
+        ]
+      }
+    },
+    "roc_curves": {
+      "random_forest": {
+        "fpr": [
+          0.0,
+          0.0,
+          0.0,
+          0.0417,
+          0.0417,
+          0.125,
+          0.125,
+          0.2083,
+          0.2083,
+          0.3333,
+          0.3333,
+          0.375,
+          0.375,
+          0.5833,
+          0.5833,
+          0.9583,
+          0.9583,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.0417,
+          0.4167,
+          0.4167,
+          0.6667,
+          0.6667,
+          0.75,
+          0.75,
+          0.8333,
+          0.8333,
+          0.875,
+          0.875,
+          0.9167,
+          0.9167,
+          0.9583,
+          0.9583,
+          1.0,
+          1.0
+        ]
+      },
+      "xgboost": {
+        "fpr": [
+          0.0,
+          0.0,
+          0.0,
+          0.0417,
+          0.0417,
+          0.0833,
+          0.0833,
+          0.125,
+          0.125,
+          0.1667,
+          0.1667,
+          0.25,
+          0.25,
+          0.375,
+          0.375,
+          0.9583,
+          0.9583,
+          1.0,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.0417,
+          0.4583,
+          0.4583,
+          0.625,
+          0.625,
+          0.7083,
+          0.7083,
+          0.75,
+          0.75,
+          0.7917,
+          0.7917,
+          0.8333,
+          0.8333,
+          0.9167,
+          0.9167,
+          0.9583,
+          0.9583,
+          1.0
+        ]
+      },
+      "residual_mlp": {
+        "fpr": [
+          0.0,
+          0.0,
+          0.0,
+          0.0417,
+          0.0417,
+          0.125,
+          0.125,
+          0.1667,
+          0.1667,
+          0.2083,
+          0.2083,
+          0.3333,
+          0.3333,
+          0.5,
+          0.5,
+          0.625,
+          0.625,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.0417,
+          0.5833,
+          0.5833,
+          0.75,
+          0.75,
+          0.7917,
+          0.7917,
+          0.8333,
+          0.8333,
+          0.875,
+          0.875,
+          0.9167,
+          0.9167,
+          0.9583,
+          0.9583,
+          1.0,
+          1.0
+        ]
       }
     },
     "mmse": {
       "train_rows_with_ground_truth": 107,
-      "cross_validation": {
-        "folds": 5,
-        "method": "Nested cross-validation on labeled training rows only",
-        "rmse": 5.974586783225598
-      }
+      "oof_rmse": 5.189795424863441,
+      "method": "Multi-Task Residual MLP regression head (masked SmoothL1Loss on 0-30 scale)"
     },
-    "model_selection": {
-      "classification_best_parameters": {
-        "classifier__C": 0.1,
-        "rfe__n_features_to_select": 0.5
-      },
-      "mmse_best_parameters": {
-        "regressor__min_samples_leaf": 4,
-        "rfe__n_features_to_select": 0.35
-      },
-      "vif_threshold": 10.0,
-      "rfe": "Recursive feature elimination fitted inside each training fold"
+    "global_shap": {
+      "explainer": "XGBoost TreeExplainer (last fold on held-out test set)",
+      "top_features": [
+        {
+          "feature": "CTP_Noun No Phrase Rate",
+          "mean_abs_shap": 0.45724483804466826
+        },
+        {
+          "feature": "CTP_Pronouns_ratio",
+          "mean_abs_shap": 0.4418467677508791
+        },
+        {
+          "feature": "CTP_Energy Mean(Pa^2\u00b7s)",
+          "mean_abs_shap": 0.36521062906831503
+        },
+        {
+          "feature": "CTP_RST(-/s)",
+          "mean_abs_shap": 0.36311277297014993
+        },
+        {
+          "feature": "CTP_Prep phrase type proportion",
+          "mean_abs_shap": 0.36027239561857033
+        },
+        {
+          "feature": "CTP_Verb average phrase type length 1",
+          "mean_abs_shap": 0.3522049034266577
+        },
+        {
+          "feature": "CTP_Verb phrase type proportion",
+          "mean_abs_shap": 0.34518362985303
+        },
+        {
+          "feature": "CTP_HS",
+          "mean_abs_shap": 0.28111791564151645
+        },
+        {
+          "feature": "CTP_adv_ratio",
+          "mean_abs_shap": 0.21380108951901397
+        },
+        {
+          "feature": "CTP_EST",
+          "mean_abs_shap": 0.19696064433082938
+        },
+        {
+          "feature": "CTP_Adv No Phrase Rate",
+          "mean_abs_shap": 0.18839190578243384
+        },
+        {
+          "feature": "CTP_Word Rate(-/s)",
+          "mean_abs_shap": 0.16645812953356653
+        },
+        {
+          "feature": "CTP_Prep average phrase type length 1",
+          "mean_abs_shap": 0.13888210422980288
+        },
+        {
+          "feature": "CTP_total_IU_density",
+          "mean_abs_shap": 0.12731649866327643
+        },
+        {
+          "feature": "CTP_verb_ratio",
+          "mean_abs_shap": 0.1053701465910611
+        }
+      ]
     }
   }
 }

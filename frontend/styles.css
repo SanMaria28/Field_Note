@@ -147,6 +147,36 @@ h3 { font-size: 23px; line-height: 1.15; }
 .dataset-loader-controls select { min-height: 38px; width: 100%; padding: 8px 9px; background: var(--paper-bright); color: var(--ink); border: 1px solid var(--rule); }
 .dataset-loader > p { grid-column: 1 / -1; min-height: 1.4em; }
 .dataset-tag { display: inline-block; padding: 3px 6px; border: 1px solid var(--ink-soft); color: var(--ink-soft); font: 9px var(--mono); letter-spacing: .04em; }
+.test-run-panel { grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.model-compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0 26px; }
+.model-card { padding: 16px; border: 1px solid var(--rule); background: var(--paper-bright); }
+.model-card.primary { border-color: var(--accent); background: var(--accent-wash); }
+.model-card-score { margin: 6px 0 8px; font-size: 32px; line-height: 1; letter-spacing: -.04em; }
+.shap-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; margin: 18px 0 14px; }
+.shap-summary-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 12px 14px; border: 1px solid var(--rule); background: var(--paper-bright); margin-bottom: 14px; }
+.shap-summary-strip > div { display: grid; gap: 4px; }
+.shap-pos { color: var(--accent); font-weight: 600; }
+.shap-neg { color: var(--ink-soft); }
+.charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 22px 0; padding: 18px 0; border-top: 1px solid var(--rule); }
+.chart-card { padding: 16px; border: 1px solid var(--rule); background: var(--paper-bright); }
+.chart-card h3 { margin: 0 0 12px; font-size: 18px; }
+.roc-svg { width: 100%; max-width: 310px; height: auto; margin: 0 auto; }
+.chart-axis { fill: var(--muted); font: 9px var(--mono); }
+.roc-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font: 10px var(--mono); color: var(--ink-soft); }
+.roc-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: middle; }
+.cm-grid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; align-items: center; margin-top: 14px; }
+.cm-col-head, .cm-row-head { color: var(--muted); font: 10px var(--mono); text-align: center; }
+.cm-row-head { text-align: right; padding-right: 6px; }
+.cm-cell { padding: 16px 10px; border: 1px solid var(--rule); text-align: center; display: grid; gap: 2px; background: var(--paper); }
+.cm-cell.hit { background: var(--accent-wash); border-color: var(--accent); }
+.cm-cell strong { font-size: 24px; }
+.cm-cell span { color: var(--muted); font: 9px var(--mono); }
+.global-shap-list { display: grid; gap: 8px; }
+.global-shap-row { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 64px; gap: 12px; align-items: center; font-size: 11px; }
+.global-shap-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.global-shap-track { height: 10px; background: var(--paper-dark); border: 1px solid var(--rule); }
+.global-shap-fill { height: 100%; background: var(--accent); }
+.global-shap-val { text-align: right; color: var(--ink-soft); }
 
 .flow-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
 .flow-step-indicator { color: var(--muted); font: 11px var(--mono); white-space: nowrap; padding-top: 7px; }
@@ -294,6 +324,8 @@ h3 { font-size: 23px; line-height: 1.15; }
   .dataset-loader { grid-template-columns: 1fr; gap: 12px; }
   .dataset-loader-controls { align-items: stretch; flex-direction: column; }
   .dataset-loader > p { grid-column: auto; }
+  .model-compare-grid, .shap-summary-strip, .charts-grid { grid-template-columns: 1fr; }
+  .global-shap-row { grid-template-columns: 120px minmax(0, 1fr) 56px; }
   .flow-head { flex-direction: column; gap: 5px; }
   .result-top { display: block; }
   .result-top .button-row { margin-top: 15px; }

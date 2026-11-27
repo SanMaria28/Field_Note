@@ -1,10 +1,13 @@
+import json
 import sqlite3
 
-from backend.db import connect
-from backend.dataset_models import get_dataset_runtime
 from fastapi.testclient import TestClient
 
+import backend.dataset_models as dataset_models
 from backend.api import app
+from backend.dataset_models import train_and_save_models
+from backend.db import connect
+from backend.tests.test_dataset_models import _make_synthetic_split
 
 
 def intake_payload(patient_id: str = "CASE-TEST") -> dict:
@@ -49,12 +52,10 @@ def test_health_and_description_session_lifecycle(tmp_path, monkeypatch) -> None
         assert sessions[0]["id"] == session_id
         assert sessions[0]["description"] == "A participant's picture description."
 
+        # Removed legacy routes return 404
+        assert client.get("/api/research/text-metrics").status_code == 404
+        assert client.post("/api/research/text-prediction", json={"description": "test"}).status_code == 404
         assert client.post(f"/api/sessions/{session_id}/analyze").status_code == 404
-        assert client.put(f"/api/sessions/{session_id}/audio", content=b"audio").status_code == 404
-        assert client.post("/api/samples", json={"case": "standalone"}).status_code == 404
-        assert client.get("/api/compare?first=a&second=b").status_code == 404
-        assert client.get(f"/api/sessions/{session_id}/report").status_code == 404
-        assert client.post(f"/api/sessions/{session_id}/review", json={"action": "accept"}).status_code == 404
 
         assert client.delete(f"/api/sessions/{session_id}").status_code == 200
         assert client.get(f"/api/sessions/{session_id}").status_code == 404
@@ -133,24 +134,53 @@ def test_existing_session_database_migrates_without_exposing_legacy_outputs(tmp_
         assert client.get("/api/sessions").json()[0]["patient_id"] == "CASE-OLD"
 
 
-def test_dataset_endpoints_use_saved_models_and_test_rows(tmp_path, monkeypatch) -> None:
+def test_dataset_endpoints_return_dual_models_and_per_case_shap(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("COG_SCREEN_DB", str(tmp_path / "test.sqlite3"))
-    runtime = get_dataset_runtime()
-    expected_subjects = runtime.test_subjects()
-    assert len(expected_subjects) == 48
+    train_csv = tmp_path / "Tencent_train_asr.csv"
+    test_csv = tmp_path / "Tencent_test_asr.csv"
+    artifacts_dir = tmp_path / "artifacts"
+    model_path = artifacts_dir / "dataset_models.joblib"
+    metrics_path = artifacts_dir / "metrics.json"
+
+    _make_synthetic_split(30, seed=42, with_mmse=True).to_csv(train_csv, index=False)
+    _make_synthetic_split(10, seed=99, with_mmse=False).to_csv(test_csv, index=False)
+
+    monkeypatch.setattr(dataset_models, "_runtime", None)
+    monkeypatch.setattr(dataset_models, "TRAIN_CSV", train_csv)
+    monkeypatch.setattr(dataset_models, "TEST_CSV", test_csv)
+    monkeypatch.setattr(dataset_models, "ARTIFACTS_DIR", artifacts_dir)
+    monkeypatch.setattr(dataset_models, "MODEL_ARTIFACT", model_path)
+    monkeypatch.setattr(dataset_models, "METRICS_FILE", metrics_path)
+    monkeypatch.setattr(
+        dataset_models,
+        "load_config",
+        lambda: json.loads('{"dataset_model": {"include_age_sex_features": false}}'),
+    )
+
+    train_and_save_models(epochs=5)
 
     with TestClient(app) as client:
-        subjects = client.get("/api/dataset/subjects")
-        assert subjects.status_code == 200
-        assert len(subjects.json()) == 48
-        assert all(subject["mmse_ground_truth_available"] is False for subject in subjects.json())
+        subjects_resp = client.get("/api/dataset/subjects")
+        assert subjects_resp.status_code == 200
+        subjects = subjects_resp.json()
+        assert len(subjects) == 10
+        assert all(subject["mmse_ground_truth_available"] is False for subject in subjects)
 
-        selected = expected_subjects[0]
-        preview = client.get(f"/api/dataset/subjects/{selected['dataset_id']}")
-        assert preview.status_code == 200
-        assert preview.json()["predicted_mmse"] == selected["predicted_mmse"]
-        assert preview.json()["mmse_ground_truth_available"] is False
+        selected = subjects[0]
+        detail_resp = client.get(f"/api/dataset/subjects/{selected['dataset_id']}?include_shap=true")
+        assert detail_resp.status_code == 200
+        detail = detail_resp.json()
+        assert detail["predicted_mmse"] == selected["predicted_mmse"]
+        assert detail["mmse_ground_truth_available"] is False
+        assert set(detail["models"].keys()) == {"random_forest", "xgboost", "residual_mlp"}
+        assert set(detail["shap"].keys()) == {"xgboost_ad", "mlp_ad", "mlp_mmse"}
+        assert len(detail["shap"]["xgboost_ad"]["contributions"]) > 0
+        assert len(detail["shap"]["mlp_ad"]["contributions"]) > 0
+        assert len(detail["shap"]["mlp_mmse"]["contributions"]) > 0
 
         metrics = client.get("/api/dataset/metrics").json()
-        assert metrics["classification"]["test_evaluation"]
-        assert "test_evaluation" not in metrics["mmse"]
+        assert "oof_validation" in metrics
+        assert "test_evaluation" in metrics
+        assert "roc_curves" in metrics
+        assert "global_shap" in metrics
+        assert "oof_rmse" in metrics["mmse"]

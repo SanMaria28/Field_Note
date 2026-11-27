@@ -10,9 +10,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from backend.config import ROOT
-from backend.db import audio_directory, connect, initialize_db, row_to_session
 from backend.dataset_models import DatasetError, DatasetRuntime, get_dataset_runtime
-from backend.text_prediction import TextPredictionError, get_text_runtime
+from backend.db import audio_directory, connect, initialize_db, row_to_session
 
 
 MAX_DESCRIPTION_CHARS = 10000
@@ -24,7 +23,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Non-Invasive Cognitive Screening", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Field Note | Dual-Modeling AD Screening & SHAP", version="0.3.0", lifespan=lifespan)
 app.mount("/assets", StaticFiles(directory=str(ROOT / "assets"), check_dir=False), name="assets")
 app.mount("/frontend", StaticFiles(directory=str(ROOT / "frontend")), name="frontend")
 
@@ -55,18 +54,6 @@ class DescriptionUpdate(BaseModel):
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("Enter a picture description before saving")
-        return cleaned
-
-
-class TextPredictionRequest(BaseModel):
-    description: str = Field(min_length=1, max_length=MAX_DESCRIPTION_CHARS)
-
-    @field_validator("description")
-    @classmethod
-    def strip_description(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("Enter a picture description before requesting a research prediction")
         return cleaned
 
 
@@ -107,9 +94,9 @@ def list_dataset_subjects() -> list[dict]:
 
 
 @app.get("/api/dataset/subjects/{dataset_id}")
-def get_dataset_subject(dataset_id: str) -> dict:
+def get_dataset_subject(dataset_id: str, include_shap: bool = True) -> dict:
     try:
-        return dataset_runtime().test_subject(dataset_id)
+        return dataset_runtime().test_subject(dataset_id, include_shap=include_shap)
     except KeyError as error:
         raise HTTPException(status_code=404, detail="Test-set subject not found") from error
 
@@ -117,24 +104,6 @@ def get_dataset_subject(dataset_id: str) -> dict:
 @app.get("/api/dataset/metrics")
 def get_dataset_metrics() -> dict:
     return dataset_runtime().metrics
-
-
-@app.get("/api/research/text-metrics")
-def get_text_model_metrics() -> dict:
-    try:
-        return get_text_runtime().metrics
-    except TextPredictionError as error:
-        raise HTTPException(status_code=503, detail=str(error)) from error
-
-
-@app.post("/api/research/text-prediction")
-def predict_from_text(payload: TextPredictionRequest) -> dict:
-    try:
-        return get_text_runtime().predict(payload.description)
-    except TextPredictionError as error:
-        raise HTTPException(status_code=503, detail=str(error)) from error
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @app.post("/api/sessions", status_code=201)
